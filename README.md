@@ -1,14 +1,24 @@
-# Modern India · UPSC MCQ Practice
+# UPSC MCQ Practice
 
-A fast, fully responsive practice site for **UPSC Prelims, GS Paper I: Modern Indian History**.
-It holds chapter-wise MCQs in UPSC style (multi-statement, pairs, chronology, Statement-I / Statement-II
-and direct questions), each with an explanation and, for most, a memory trick.
+A book-wise test series for the **UPSC Civil Services Preliminary Examination**. Each standard book is
+turned into chapter-wise MCQs in real UPSC style (multi-statement, pairs, chronology,
+Statement-I / Statement-II and direct questions), each with an explanation and a memory trick.
 
-Original practice questions organised chapter-wise to follow the chapter plan of *A Brief History of Modern
-India* (Spectrum). Independent study project, not affiliated with the author or publisher.
+**Books so far**
 
-It is plain HTML, CSS and vanilla JavaScript. There are no frameworks, no build step and no external scripts
+| Book | Tests | Questions |
+|---|---|---|
+| Modern Indian History (follows the chapter plan of *A Brief History of Modern India*, Spectrum) | 40 | 885 |
+
+The questions are original and written for practice. This is an independent study project, not affiliated
+with any author or publisher.
+
+It is plain HTML, CSS and vanilla JavaScript: no frameworks, no build step, no external scripts
 (only an optional Google Fonts stylesheet, with system font fallbacks).
+
+- `index.html` is the library page that lists every book from `data/books.json`.
+- `quiz.html?book=<id>` is the test app for one book. Progress, bookmarks, mistakes and history are kept
+  per book; theme and text size are shared.
 
 ## Features
 
@@ -36,7 +46,7 @@ It is plain HTML, CSS and vanilla JavaScript. There are no frameworks, no build 
 - **Bookmarks** (star any question during or after a test) and a **Mistakes bank** (wrong answers go in,
   a later right answer takes them out). Both can be practised as tests.
 - **History** of the last 50 attempts; open any one to review it.
-- **Saved on the device** in `localStorage` (keys start with `modIndia_`): progress, bookmarks, mistakes,
+- **Saved on the device** in `localStorage` (keys start with `upsc_<book id>_`): progress, bookmarks, mistakes,
   history, settings and the test in progress. A reload resumes the test with the time it had left; the
   clock pauses while the test page is closed.
 - **Settings**: theme (auto, light, dark; auto follows the system), text size, shuffle question order,
@@ -68,17 +78,19 @@ are. All paths are relative, so the site also works from a project sub-path.
 ## Files
 
 ```
-index.html          app shell, icon sprite, no-flash theme script
-css/style.css       all styles (light and dark tokens, responsive layout)
-js/app.js           the app: data, storage, router, views, test engine
-data/questions.json the question bank
+index.html                 library page (all books)
+quiz.html                  test app shell, icon sprite, no-flash theme script
+css/style.css              all styles (light and dark tokens, responsive layout)
+js/app.js                  the app: data, storage, router, views, test engine
+data/books.json            the list of books (id, title, source note, counts)
+data/books/<id>.json       one question bank per book
 favicon.svg
 .nojekyll
 ```
 
 ## Question data format
 
-`data/questions.json` is an array of chapters:
+Each `data/books/<id>.json` is an array of chapters:
 
 ```json
 [
@@ -106,3 +118,9 @@ favicon.svg
 - `o` holds the options, `a` is the index of the correct one (0 = A), `e` the explanation, `t` the trick.
 - Saved progress refers to questions as `<chapter n>-<position>`, so keep the order of existing
   questions stable when you add new ones (append at the end of a chapter).
+
+## Adding a book
+
+1. Add `data/books/<id>.json` in the format above (`<id>` is lower case letters, digits and hyphens).
+2. Add an entry to `data/books.json` with `id`, `title`, `short`, `subject`, `exam`, `source`, `note`,
+   `chapters` and `questions`. The library page and the app pick it up automatically.

@@ -21,8 +21,18 @@
   /* ==================================================================
    * 1. Constants
    * ================================================================== */
-  var PREFIX = 'modIndia_';
-  var DATA_URL = 'data/questions.json';
+  // One site, many books: the book comes from ?book=<id> (default: modern-india).
+  var BOOK = (function () {
+    var q = (typeof location !== 'undefined' && location.search) || '';
+    var m = /[?&]book=([a-z0-9-]{1,40})(?:&|$)/.exec(q);
+    return m ? m[1] : 'modern-india';
+  })();
+  var SITE_NAME = 'UPSC MCQ Practice';
+  var PREFIX = 'upsc_' + BOOK + '_';      // per-book progress, bookmarks, mistakes, history
+  var SETTINGS_KEY = 'upsc_settings';      // theme, font size and shuffle are shared by all books
+  var BOOKS_URL = 'data/books.json';
+  var DATA_URL = 'data/books/' + BOOK + '.json';
+  var BOOK_META = { id: BOOK, title: 'Practice', short: 'Practice', exam: 'UPSC Prelims', note: '' };
   var MARK_RIGHT = 2;
   var MARK_WRONG = 0.66;
   var HISTORY_LIMIT = 50;
@@ -229,8 +239,9 @@
   function createStore(storage) {
     var mem = {};
     var failed = false;
+    function fk(k) { return k === 'settings' ? SETTINGS_KEY : PREFIX + k; }
     function rawGet(k) {
-      if (storage) { try { return storage.getItem(PREFIX + k); } catch (e) { /* fall through */ } }
+      if (storage) { try { return storage.getItem(fk(k)); } catch (e) { /* fall through */ } }
       return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
     }
     return {
@@ -243,11 +254,11 @@
         var s = JSON.stringify(v);
         mem[k] = s;
         if (!storage) return false;
-        try { storage.setItem(PREFIX + k, s); return true; } catch (e) { failed = true; return false; }
+        try { storage.setItem(fk(k), s); return true; } catch (e) { failed = true; return false; }
       },
       remove: function (k) {
         delete mem[k];
-        if (storage) { try { storage.removeItem(PREFIX + k); } catch (e) { /* ignore */ } }
+        if (storage) { try { storage.removeItem(fk(k)); } catch (e) { /* ignore */ } }
       },
       get failed() { return failed; },
       persistent: !!storage
@@ -313,7 +324,7 @@
   /** Validate and clean an exported progress file. Throws a readable Error. */
   function sanitizeImport(obj) {
     if (!isObj(obj)) throw new Error('This is not a valid progress file.');
-    if (obj.app !== 'modIndia' || !isObj(obj.data)) throw new Error('This file was not exported from this site.');
+    if ((obj.app !== 'upscMcq' && obj.app !== 'modIndia') || !isObj(obj.data)) throw new Error('This file was not exported from this site.');
     var d = obj.data;
     var mistakes = {};
     if (isObj(d.mistakes)) {
@@ -489,8 +500,22 @@
     }
   }
 
+  function applyBrand() {
+    var el = $('#brandName'); if (el) el.textContent = BOOK_META.short;
+    var fb = $('#footerBrand'); if (fb) fb.textContent = BOOK_META.short + ' · ' + SITE_NAME;
+    var fn = $('#footerNote'); if (fn && BOOK_META.note) fn.textContent = BOOK_META.note;
+  }
+
   function loadData() {
-    return fetch(DATA_URL, { cache: 'no-cache' }).then(function (res) {
+    return fetch(BOOKS_URL, { cache: 'no-cache' }).then(function (res) {
+      return res.ok ? res.json() : [];
+    }).catch(function () { return []; }).then(function (books) {
+      var meta = Array.isArray(books) ? books.filter(function (b) { return b && b.id === BOOK; })[0] : null;
+      if (Array.isArray(books) && books.length && !meta) throw new Error('This book is not on the site yet. Go back to All books and pick one.');
+      if (meta) Object.keys(meta).forEach(function (k) { BOOK_META[k] = meta[k]; });
+      applyBrand();
+      return fetch(DATA_URL, { cache: 'no-cache' });
+    }).then(function (res) {
       if (!res.ok) throw new Error('The question bank could not be downloaded (HTTP ' + res.status + ').');
       return res.json();
     }).then(function (json) {
@@ -719,7 +744,7 @@
     document.body.setAttribute('data-route', r.name);
     updateNav(r.name);
     (VIEWS[r.name] || VIEWS.home)(main, r.param);
-    document.title = (r.name === 'home' ? '' : TITLES[r.name] + ' · ') + 'Modern India · UPSC MCQ Practice';
+    document.title = (r.name === 'home' ? '' : TITLES[r.name] + ' · ') + BOOK_META.short + ' · ' + SITE_NAME;
     window.scrollTo(0, 0);
     if (!firstRender && r.name !== 'test') main.focus({ preventScroll: true });
     firstRender = false;
@@ -751,8 +776,8 @@
     // Hero
     html += '<section class="hero" aria-labelledby="heroTitle">' +
       '<div class="hero-text">' +
-        '<p class="eyebrow eyebrow-light">UPSC Prelims · GS Paper I</p>' +
-        '<h1 id="heroTitle">Modern Indian History, <span class="hl">one sharp question</span> at a time.</h1>' +
+        '<p class="eyebrow eyebrow-light">' + esc(BOOK_META.exam) + '</p>' +
+        '<h1 id="heroTitle">' + esc(BOOK_META.title) + ', <span class="hl">one sharp question</span> at a time.</h1>' +
         '<p class="hero-lead">Chapter-wise UPSC-standard MCQs with explanations and memory tricks. Practise with instant feedback, or sit a timed CBT-style mock with real marking.</p>' +
         '<div class="hero-cta">' +
           '<button type="button" class="btn btn-accent btn-lg" data-act="start-preset" data-kind="mini">' + icon('play') + 'Start a Mini Mock</button>' +
@@ -1233,9 +1258,10 @@
 
   /* ---------- About ---------- */
   VIEWS.about = function (main) {
-    main.innerHTML = '<div class="wrap narrow">' + pageHead('About', 'Modern India · UPSC MCQ Practice', '') +
+    main.innerHTML = '<div class="wrap narrow">' + pageHead('About', BOOK_META.short + ' · ' + SITE_NAME, '') +
       '<section class="card prose">' +
-        '<p>Original practice questions organised chapter-wise to follow the chapter plan of A Brief History of Modern India (Spectrum). Independent study project, not affiliated with the author or publisher.</p>' +
+        '<p>' + esc(BOOK_META.note || 'Original UPSC-style practice questions, organised chapter-wise.') + '</p>' +
+        '<p><a href="./">See all books on ' + SITE_NAME + '</a></p>' +
         '<h2>What you get</h2><ul>' +
           '<li>' + App.chapters.length + ' chapters and ' + App.totalQ + ' questions in the style of the UPSC Civil Services Preliminary Examination: multi-statement, pairs, chronology, Statement-I / Statement-II and direct questions.</li>' +
           '<li>An explanation for every question, and a memory trick for most.</li>' +
@@ -1714,7 +1740,7 @@
 
   function exportData() {
     var payload = {
-      app: 'modIndia', version: 1, exportedAt: new Date().toISOString(),
+      app: 'upscMcq', book: BOOK, version: 1, exportedAt: new Date().toISOString(),
       data: { settings: App.settings, progress: App.progress, bookmarks: Array.from(App.bookmarks), mistakes: App.mistakes, history: App.history }
     };
     var blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
@@ -1760,11 +1786,11 @@
       if (App.route.name === 'settings') { var r = $('input[name="sTheme"][value="' + App.settings.theme + '"]'); if (r) r.checked = true; }
     },
     'more-menu': function () {
-      var links = [['bookmarks', 'star', 'Bookmarks'], ['mistakes', 'mistake', 'Mistakes'], ['settings', 'gear', 'Settings'], ['about', 'info', 'About']];
+      var links = [['books', 'layers', 'All books'], ['bookmarks', 'star', 'Bookmarks'], ['mistakes', 'mistake', 'Mistakes'], ['settings', 'gear', 'Settings'], ['about', 'info', 'About']];
       modal({
         title: 'More', sheet: true,
         body: '<nav class="more-links" aria-label="More pages">' + links.map(function (l) {
-          return '<a href="#/' + l[0] + '" data-modal-close>' + icon(l[1]) + '<span>' + l[2] + '</span>' + icon('right', 'ml-go') + '</a>';
+          return '<a href="' + (l[0] === 'books' ? './' : '#/' + l[0]) + '" data-modal-close>' + icon(l[1]) + '<span>' + l[2] + '</span>' + icon('right', 'ml-go') + '</a>';
         }).join('') + '</nav>'
       });
     },
