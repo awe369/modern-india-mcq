@@ -33,7 +33,8 @@
   var BOOKS_URL = 'data/books.json';
   var DATA_URL = 'data/books/' + BOOK + '.json';
   var BOOK_NICE = BOOK.split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
-  var BOOK_META = { id: BOOK, title: BOOK_NICE, short: BOOK_NICE, exam: 'UPSC Prelims', note: '' };
+  var BOOK_META = { id: BOOK, title: BOOK_NICE, short: BOOK_NICE, exam: 'UPSC Prelims', note: '', unitWord: 'Unit' };
+  function UW() { return String(BOOK_META.unitWord || 'Unit'); }   // 'Unit' or 'Part', set per book in books.json
   var MARK_RIGHT = 2;
   var MARK_WRONG = 0.66;
   var HISTORY_LIMIT = 50;
@@ -42,7 +43,7 @@
   var LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
   var PRESETS = {
     full:  { name: 'Full Mock',   n: 100, min: 120, icon: 'target', blurb: 'Whole syllabus, exam pattern' },
-    mini:  { name: 'Mini Mock',   n: 50,  min: 60,  icon: 'file',   blurb: 'Half-length, all units' },
+    mini:  { name: 'Mini Mock',   n: 50,  min: 60,  icon: 'file',   blurb: 'Half-length, whole book' },
     quick: { name: 'Quick Drill', n: 20,  min: 24,  icon: 'zap',    blurb: 'Random 20, sharp and fast' }
   };
   var STATUS_LABEL = {
@@ -772,7 +773,7 @@
     var acc = t.attempted ? t.correct / t.attempted * 100 : 0;
     var avg = t.tests ? t.pctSum / t.tests : 0;
     var seen = Object.keys(App.progress.q).filter(function (id) { return App.q.has(id); }).length;
-    var unitCount = App.units.filter(function (u) { return /^unit/i.test(u.key); }).length || App.units.length;
+    var unitCount = App.units.filter(function (u) { return new RegExp('^' + UW(), 'i').test(u.key); }).length || App.units.length;
     var html = '<div class="wrap">';
 
     // Hero
@@ -789,7 +790,7 @@
       '<dl class="hero-stats">' +
         '<div><dt>Chapters</dt><dd>' + App.chapters.length + '</dd></div>' +
         '<div><dt>Questions</dt><dd>' + App.totalQ + '</dd></div>' +
-        '<div><dt>Units</dt><dd>' + unitCount + '</dd></div>' +
+        '<div><dt>' + esc(UW()) + 's</dt><dd>' + unitCount + '</dd></div>' +
         '<div><dt>Marking</dt><dd class="dd-sm">+2 / −0.66</dd></div>' +
       '</dl>' +
     '</section>';
@@ -881,7 +882,7 @@
       html += '<section class="unit" data-unit="' + ui + '" aria-labelledby="unitH' + ui + '">' +
         '<div class="unit-head"><div><p class="eyebrow">' + esc(unitLabel(u)) + '</p><h2 id="unitH' + ui + '">' + esc(u.name || u.key) + '</h2>' +
         '<p class="muted small">' + u.chapters.length + ' chapter' + (u.chapters.length === 1 ? '' : 's') + ' · ' + u.qids.length + ' questions</p></div>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-act="start-unit" data-u="' + ui + '"' + (u.qids.length ? '' : ' disabled') + '>' + icon('layers') + 'Unit test</button></div>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="start-unit" data-u="' + ui + '"' + (u.qids.length ? '' : ' disabled') + '>' + icon('layers') + esc(UW()) + ' test</button></div>' +
         '<div class="ch-grid">' + u.chapters.map(function (ch) { return chapterCard(ch, cov[ch.n]); }).join('') + '</div></section>';
     });
     html += '<div id="chEmpty" hidden>' + emptyState('search', 'No chapters match', 'Try another word from the chapter title.') + '</div></div>';
@@ -1164,7 +1165,7 @@
       chOrder.sort(function (a, b) { return a - b; });
       var unitsSorted = App.units.map(function (u) { return u.key; }).filter(function (k) { return byUnit[k]; });
       html += '<section class="section" aria-labelledby="bdTitle"><div class="section-head"><h2 id="bdTitle">Section-wise analysis</h2></div><div class="card breakdown">' +
-        (unitsSorted.length > 1 ? '<h3 class="bd-h">By unit</h3>' + unitsSorted.map(function (k) { return bdRow(byUnit[k]); }).join('') : '') +
+        (unitsSorted.length > 1 ? '<h3 class="bd-h">By ' + esc(UW().toLowerCase()) + '</h3>' + unitsSorted.map(function (k) { return bdRow(byUnit[k]); }).join('') : '') +
         '<details class="bd-more"' + (unitsSorted.length > 1 ? '' : ' open') + '><summary>By chapter (' + chOrder.length + ')</summary>' + chOrder.map(function (n) { return bdRow(byCh[n]); }).join('') + '</details>' +
       '</div></section>';
     }
@@ -1267,7 +1268,7 @@
         '<h2>What you get</h2><ul>' +
           '<li>' + App.chapters.length + ' chapters and ' + App.totalQ + ' questions in the style of the UPSC Civil Services Preliminary Examination: multi-statement, pairs, chronology, Statement-I / Statement-II and direct questions.</li>' +
           '<li>An explanation for every question, and a memory trick for most.</li>' +
-          '<li>Chapter tests, unit tests, a 100-question Full Mock, a 50-question Mini Mock, a 20-question Quick Drill and a custom test builder.</li></ul>' +
+          '<li>Chapter tests, ' + esc(UW().toLowerCase()) + ' tests, a 100-question Full Mock, a 50-question Mini Mock, a 20-question Quick Drill and a custom test builder.</li></ul>' +
         '<h2>Two ways to take a test</h2><ul>' +
           '<li><strong>Exam mode</strong> works like the computer-based test: a countdown, a question palette, mark for review, clear response and a final submit. It submits by itself when the time runs out.</li>' +
           '<li><strong>Practice mode</strong> shows the answer, explanation and trick the moment you choose an option. It is still scored.</li></ul>' +
@@ -1288,7 +1289,7 @@
     var u = App.units[Number(ui)];
     if (!u) return null;
     var ids = u.qids.length > UNIT_TEST_MAX ? sample(u.qids, UNIT_TEST_MAX) : u.qids.slice();
-    return { name: 'Unit test · ' + unitFull(u), kind: 'unit', ref: u.key, qids: orderIds(ids), minutes: minutesFor(ids.length), mode: 'exam' };
+    return { name: UW() + ' test · ' + unitFull(u), kind: 'unit', ref: u.key, qids: orderIds(ids), minutes: minutesFor(ids.length), mode: 'exam' };
   }
   function specPreset(kind) {
     var p = PRESETS[kind];

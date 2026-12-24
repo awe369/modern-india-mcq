@@ -9,6 +9,7 @@ Statement-I / Statement-II and direct questions), each with an explanation and a
 | Book | Tests | Questions |
 |---|---|---|
 | Modern Indian History (follows the chapter plan of *A Brief History of Modern India*, Spectrum) | 40 | 885 |
+| Indian Polity (follows the chapter plan of *Indian Polity*, M. Laxmikanth, 8th ed., plus ready-reckoner tests) | 98 | 1930 |
 
 The questions are original and written for practice. This is an independent study project, not affiliated
 with any author or publisher.
@@ -124,3 +125,4 @@ Each `data/books/<id>.json` is an array of chapters:
 1. Add `data/books/<id>.json` in the format above (`<id>` is lower case letters, digits and hyphens).
 2. Add an entry to `data/books.json` with `id`, `title`, `short`, `subject`, `exam`, `source`, `note`,
    `chapters` and `questions`. The library page and the app pick it up automatically.
+   Optional `unitWord` (default `Unit`) names the groups in the chapter `theme` strings, e.g. `Part`.

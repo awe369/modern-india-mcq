@@ -10,5 +10,18 @@
     "chapters": 40,
     "questions": 885,
     "added": "2026-12-24"
+  },
+  {
+    "id": "polity",
+    "title": "Indian Polity",
+    "short": "Indian Polity",
+    "subject": "Polity",
+    "exam": "UPSC Prelims · GS Paper I",
+    "source": "Indian Polity (M. Laxmikanth, 8th edition)",
+    "note": "Original practice questions organised chapter-wise to follow the chapter plan of Indian Polity (M. Laxmikanth, 8th edition), plus ready-reckoner tests on Articles, the three Lists, Amendments, the Model Code of Conduct and the Flag Code. Independent study project, not affiliated with the author or publisher.",
+    "unitWord": "Part",
+    "chapters": 98,
+    "questions": 1930,
+    "added": "2026-12-24"
   }
 ]
