@@ -32,7 +32,8 @@
   var SETTINGS_KEY = 'upsc_settings';      // theme, font size and shuffle are shared by all books
   var BOOKS_URL = 'data/books.json';
   var DATA_URL = 'data/books/' + BOOK + '.json';
-  var BOOK_META = { id: BOOK, title: 'Practice', short: 'Practice', exam: 'UPSC Prelims', note: '' };
+  var BOOK_NICE = BOOK.split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+  var BOOK_META = { id: BOOK, title: BOOK_NICE, short: BOOK_NICE, exam: 'UPSC Prelims', note: '' };
   var MARK_RIGHT = 2;
   var MARK_WRONG = 0.66;
   var HISTORY_LIMIT = 50;
@@ -507,6 +508,7 @@
   }
 
   function loadData() {
+    applyBrand();
     return fetch(BOOKS_URL, { cache: 'no-cache' }).then(function (res) {
       return res.ok ? res.json() : [];
     }).catch(function () { return []; }).then(function (books) {
